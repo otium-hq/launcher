@@ -1,0 +1,7 @@
+local:
+  logLevel: DEBUG
+  e2e: false
+
+beta:
+  logLevel: INFO
+  e2e: true
