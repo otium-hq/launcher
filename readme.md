@@ -16,7 +16,7 @@ The phone home screen: clock, the agent card, an ask bar, twelve apps and a dock
 {+
   <b>18:53
   SAT, DEC 2 · CHICAGO
-  {+ mind · body · engineer · assistant }
+  {+ Minerva · Atlas · Vulcan · Mercury }
   {+ "Ask anything…            " }
   {
     Home Assistant | Fennec | Catima | NewPipe
