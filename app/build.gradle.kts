@@ -19,6 +19,8 @@ val secretNames: List<String> =
         .readLines()
         .filter { it.contains("=") }
         .map { it.substringBefore("=").trim() }
+        // Reason: release-signing secrets are for the build, never baked into the APK's BuildConfig
+        .filterNot { it.startsWith("OTIUM_RELEASE_") }
 
 fun constantName(key: String): String = key.replace(Regex("([a-z])([A-Z])"), "$1_$2").uppercase()
 
@@ -32,7 +34,8 @@ android {
         applicationId = "run.otium.launcher"
         minSdk = 30
         targetSdk = 37
-        versionCode = 1
+        // Reason: F-Droid only offers an update when versionCode grows; CI pipelines number upward
+        versionCode = System.getenv("CI_PIPELINE_IID")?.toInt() ?: 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // secrets come from the build environment, never from cfg.yml
@@ -58,6 +61,24 @@ android {
                     }
                 }
             }
+        }
+    }
+
+    signingConfigs {
+        // Reason: only the publish job has the key (decoded from OTIUM_RELEASE_KEYSTORE_B64); release builds elsewhere stay unsigned
+        System.getenv("OTIUM_RELEASE_KEYSTORE")?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = System.getenv("OTIUM_RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = "otium-release"
+                keyPassword = storePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

@@ -1,5 +1,6 @@
 stages:
   - check
+  - publish
   - mirror
 
 # The runner is a Debian shell executor with JDK 21 and the Android SDK ($ANDROID_HOME) installed.
@@ -18,6 +19,32 @@ check:
       junit: app/build/test-results/**/TEST-*.xml
     paths:
       - app/build/reports/
+
+# Hands the signed beta APK to the tower's F-Droid inbox; the tower signs it into the repo index.
+publish:
+  stage: publish
+  variables:
+    OTIUM_RELEASE_KEYSTORE: $CI_PROJECT_DIR/.release.jks
+    APK: app/build/outputs/apk/beta/release/app-beta-release.apk
+    INBOX: /srv/fdroid/inbox
+  script:
+    - echo "$OTIUM_RELEASE_KEYSTORE_B64" | base64 -d > "$OTIUM_RELEASE_KEYSTORE"
+    - ./gradlew assembleBetaRelease --console=plain
+    - "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify $APK"
+    # Reason: the watcher ignores dotfiles, so the rename is what publishes a complete file
+    - cp "$APK" "$INBOX/.run.otium.launcher.apk.part"
+    - mv "$INBOX/.run.otium.launcher.apk.part" "$INBOX/run.otium.launcher.apk"
+    # Reason: the job passes only once the tower has signed this exact build into the index
+    - |
+      for i in $(seq 60); do
+        python3 -c "import json,sys,urllib.request as u; v=json.load(u.urlopen(sys.argv[1]+'/index-v2.json'))['packages'].get('run.otium.launcher',{}).get('versions',{}); sys.exit(int(sys.argv[2]) not in [x['manifest']['versionCode'] for x in v.values()])" "$FDROID_REPO_URL" "$CI_PIPELINE_IID" && exit 0
+        sleep 5
+      done
+      echo "run.otium.launcher $CI_PIPELINE_IID not in the F-Droid index after 5 min"; exit 1
+  after_script:
+    - rm -f "$CI_PROJECT_DIR/.release.jks"
+  only:
+    - main
 
 mirror:
   stage: mirror
