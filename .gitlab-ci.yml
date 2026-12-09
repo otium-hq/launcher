@@ -48,6 +48,8 @@ publish:
 
 mirror:
   stage: mirror
+  # Reason: an F-Droid outage must not hold back the GitHub mirror
+  needs: [check]
   variables:
     GIT_STRATEGY: clone
     GIT_DEPTH: 0
