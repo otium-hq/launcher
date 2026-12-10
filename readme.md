@@ -20,7 +20,7 @@ The phone home screen: clock, the agent card, an ask bar, twelve apps and a dock
   {+ "Ask anything…            " }
   {
     Home Assistant | Fennec | Catima | NewPipe
-    wger | Audiobookshelf | Jellyfin | Paperless
+    wger | Lissen | Jellyfin | Paperless
     K-9 Mail | Contacts | Gallery | Calendar
   }
   {+ Phone | Element | CoMaps | Tempus }
